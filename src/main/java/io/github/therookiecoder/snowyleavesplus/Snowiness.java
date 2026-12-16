@@ -1,9 +1,9 @@
 package io.github.therookiecoder.snowyleavesplus;
 
-import net.minecraft.state.property.EnumProperty;
-import net.minecraft.util.StringIdentifiable;
+import net.minecraft.util.StringRepresentable;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
 
-public enum Snowiness implements StringIdentifiable {
+public enum Snowiness implements StringRepresentable {
     none,
     low,
     medium,
@@ -11,10 +11,10 @@ public enum Snowiness implements StringIdentifiable {
     full;
 
     public static final EnumProperty<Snowiness> SNOWINESS =
-        EnumProperty.of("snowiness", Snowiness.class);
+        EnumProperty.create("snowiness", Snowiness.class);
 
     @Override
-    public String asString() {
+    public String getSerializedName() {
         return this.name();
     }
 

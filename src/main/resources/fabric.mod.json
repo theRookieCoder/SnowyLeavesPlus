@@ -14,23 +14,12 @@
   },
   "license": "MPL-2.0",
   "icon": "assets/snowyleavesplus/icon.png",
-  "entrypoints": {
-    "client": [
-      "io.github.therookiecoder.snowyleavesplus.SnowyLeavesPlusClient"
-    ]
-  },
   "mixins": [
     "snowyleavesplus.mixins.json"
   ],
   "depends": {
-    "fabricloader": "*",
-    "fabric-api": "*",
-    "minecraft": [
-      "1.21.9",
-      "1.21.8",
-      "1.21.7",
-      "1.21.6",
-      "1.21.5"
-    ]
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~26.4",
+    "java": ">=25"
   }
 }
