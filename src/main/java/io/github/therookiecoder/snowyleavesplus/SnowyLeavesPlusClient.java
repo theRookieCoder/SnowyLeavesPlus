@@ -1,96 +1,58 @@
 package io.github.therookiecoder.snowyleavesplus;
 
-import net.fabricmc.api.ClientModInitializer;
-import net.fabricmc.fabric.api.client.rendering.v1.ColorProviderRegistry;
-import net.minecraft.block.Block;
-import net.minecraft.block.Blocks;
-import net.minecraft.client.color.world.BiomeColors;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.world.BlockRenderView;
-import net.minecraft.world.biome.FoliageColors;
-import org.apache.logging.log4j.LogManager;
-import org.apache.logging.log4j.Logger;
+import java.util.List;
+import java.util.Set;
+import net.minecraft.client.color.block.BlockColors;
+import net.minecraft.client.color.block.BlockTintSource;
+import net.minecraft.client.renderer.BiomeColors;
+import net.minecraft.client.renderer.block.BlockAndTintGetter;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.FoliageColor;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.Property;
 
 import static io.github.therookiecoder.snowyleavesplus.Snowiness.SNOWINESS;
 
-public class SnowyLeavesPlusClient implements ClientModInitializer {
-    public static final Logger LOGGER = LogManager.getLogger();
+public class SnowyLeavesPlusClient implements BlockTintSource {
+    public static void register(BlockColors colors) {
+        colors.register(List.of(new SnowyLeavesPlusClient()),
+            Blocks.OAK_LEAVES, Blocks.SPRUCE_LEAVES, Blocks.BIRCH_LEAVES,
+            Blocks.JUNGLE_LEAVES, Blocks.ACACIA_LEAVES, Blocks.DARK_OAK_LEAVES,
+            Blocks.MANGROVE_LEAVES, Blocks.AZALEA_LEAVES, Blocks.FLOWERING_AZALEA_LEAVES);
+    }
 
     @Override
-    public void onInitializeClient() {
-        ColorProviderRegistry.BLOCK.register(
-            (state, world, pos, index) -> {
-                // Get the block's default colour
-                int colour = getLeafBlockColour(state.getBlock(), world, pos);
-                try {
-                    return whiten(colour,
-                        (double) state.get(SNOWINESS).ordinal() / Snowiness.values().length);
-                    // If there is any error, return the default colour
-                } catch (Exception e) {
-                    LOGGER.error("Could not get SNOWINESS block state");
-                    LOGGER.error(e);
-                    return colour;
-                }
-            },
-            Blocks.OAK_LEAVES,
-            Blocks.SPRUCE_LEAVES,
-            Blocks.BIRCH_LEAVES,
-            Blocks.JUNGLE_LEAVES,
-            Blocks.ACACIA_LEAVES,
-            Blocks.DARK_OAK_LEAVES,
-            Blocks.MANGROVE_LEAVES,
-            Blocks.AZALEA_LEAVES,
-            Blocks.FLOWERING_AZALEA_LEAVES
-        );
+    public int color(BlockState state) {
+        return whiten(baseColor(state, FoliageColor.FOLIAGE_DEFAULT), state);
     }
 
-    /**
-     * Based on code from Minecraft's registered colour providers.
-     *
-     * @param block The block to get the colour of
-     * @param world The current world
-     * @param pos   The position of the block
-     * @return The leaf block's default colour.
-     * @see net.minecraft.client.color.block.BlockColors
-     */
-    private int getLeafBlockColour(Block block, BlockRenderView world, BlockPos pos) {
-        if (block == Blocks.BIRCH_LEAVES) {
-            return FoliageColors.BIRCH;
-        } else if (block == Blocks.SPRUCE_LEAVES) {
-            return FoliageColors.SPRUCE;
-        } else if (block == Blocks.MANGROVE_LEAVES) {
-            return FoliageColors.MANGROVE;
-        } else if (world != null && pos != null) {
-            return BiomeColors.getFoliageColor(world, pos);
-        } else {
-            return FoliageColors.DEFAULT;
-        }
+    @Override
+    public int colorInWorld(BlockState state, BlockAndTintGetter level, BlockPos pos) {
+        return whiten(baseColor(state, BiomeColors.getAverageFoliageColor(level, pos)), state);
     }
 
-    /**
-     * Whiten a colour based on a whiteness value
-     *
-     * @param colour    The colour to modify
-     * @param whiteness The amount to whiten the colour by.
-     *                  A whiteness of <code>0</code> would return the same colour, and a
-     *                  whiteness of <code>1</code> would return white (<code>0xffffff</code>)
-     * @return The whitened colour
-     */
-    private int whiten(int colour, double whiteness) {
-        assert whiteness >= 0;
-        assert whiteness <= 1;
+    private int baseColor(BlockState state, int foliage) {
+        if (state.is(Blocks.BIRCH_LEAVES)) return FoliageColor.FOLIAGE_BIRCH;
+        if (state.is(Blocks.SPRUCE_LEAVES)) return FoliageColor.FOLIAGE_EVERGREEN;
+        if (state.is(Blocks.MANGROVE_LEAVES)) return FoliageColor.FOLIAGE_MANGROVE;
+        return foliage;
+    }
 
-        // Extract colour channels
-        int red = (colour >> 16 & 0xff);
-        int green = (colour >> 8 & 0xff);
-        int blue = (colour & 0xff);
+    @Override
+    public Set<Property<?>> relevantProperties() {
+        return Set.of(SNOWINESS);
+    }
 
-        // Find out how far the colour is from white and interpolate based on the provided whiteness
+    private int whiten(int colour, BlockState state) {
+        // Preserve upstream's maximum blend of four fifths white.
+        double whiteness = (double) state.getValue(SNOWINESS).ordinal() / Snowiness.values().length;
+        int red = colour >> 16 & 0xff;
+        int green = colour >> 8 & 0xff;
+        int blue = colour & 0xff;
         red += (0xff - red) * whiteness;
         green += (0xff - green) * whiteness;
         blue += (0xff - blue) * whiteness;
-
-        // Combine the colours back
-        return red << 16 | green << 8 | blue;
+        return 0xff000000 | red << 16 | green << 8 | blue;
     }
 }

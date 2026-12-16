@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "snowyleavesplus-test",
+  "version": "1.0.0",
+  "environment": "*",
+  "entrypoints": {
+    "fabric-gametest": [
+      "io.github.therookiecoder.snowyleavesplus.test.SnowinessTest"
+    ],
+    "fabric-client-gametest": [
+      "io.github.therookiecoder.snowyleavesplus.test.LeavesClientTest"
+    ]
+  }
+}
